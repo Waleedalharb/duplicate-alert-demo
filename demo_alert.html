@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>التجربة التفاعلية - نظام تنبيه التكرار</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        /* شاشة التحكم الرئيسية */
+        .control-room {
+            background: #0f0f1a;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            border: 1px solid #2a2a3e;
+        }
+        /* الهيدر */
+        .header {
+            background: #1a1a2e;
+            padding: 15px 25px;
+            border-bottom: 2px solid #e74c3c;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            color: #fff;
+            font-size: 1.5rem;
+        }
+        .header h1 span {
+            color: #e74c3c;
+        }
+        .badge {
+            background: #2c3e50;
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: #fff;
+            font-size: 0.8rem;
+        }
+        /* المحتوى الرئيسي */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 0;
+            min-height: 600px;
+        }
+        /* جهة الخريطة والبلاغات */
+        .map-area {
+            background: #0a0a12;
+            padding: 20px;
+            border-left: 1px solid #2a2a3e;
+        }
+        .simulation-panel {
+            background: #14141f;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        .simulation-panel h3 {
+            color: #fff;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+        .call-input {
+            background: #1e1e2e;
+            border: 1px solid #3a3a4e;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        .input-group {
+            margin-bottom: 12px;
+        }
+        .input-group label {
+            display: block;
+            color: #aaa;
+            font-size: 0.8rem;
+            margin-bottom: 5px;
+        }
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 10px;
+            background: #0a0a12;
+            border: 1px solid #3a3a4e;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 0.9rem;
+        }
+        .btn-send {
+            width: 100%;
+            padding: 12px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .btn-send:hover {
+            background: #2ecc71;
+            transform: scale(1.02);
+        }
+        .recent-calls {
+            background: #1e1e2e;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+        .recent-calls h4 {
+            color: #fff;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+        .call-history-item {
+            background: #0a0a12;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 6px;
+            font-size: 0.75rem;
+            color: #bbb;
+            border-right: 3px solid #27ae60;
+        }
+        /* جهة التنبيهات */
+        .alerts-area {
+            background: #14141f;
+            padding: 20px;
+            position: relative;
+        }
+        .alerts-header {
+            color: #fff;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #2a2a3e;
+        }
+        .alert-card {
+            background: #ffebee;
+            border-right: 5px solid #e74c3c;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(231, 76, 60, 0.3);
+            animation: slideIn 0.3s ease-out;
+            transition: all 0.3s;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        .alert-card.warning {
+            background: #fff3e0;
+            border-right-color: #f39c12;
+        }
+        .alert-title {
+            font-size: 1rem;
+            font-weight: bold;
+            color: #c0392b;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .alert-title .icon {
+            font-size: 1.2rem;
+        }
+        .alert-detail {
+            font-size: 0.85rem;
+            color: #333;
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+        .alert-detail strong {
+            color: #c0392b;
+        }
+        .alert-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .btn-confirm {
+            flex: 1;
+            padding: 8px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-cancel {
+            flex: 1;
+            padding: 8px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .no-alerts {
+            color: #666;
+            text-align: center;
+            padding: 40px;
+            font-size: 0.9rem;
+        }
+        .stats {
+            margin-top: 20px;
+            background: #1e1e2e;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        .stats p {
+            color: #fff;
+            font-size: 0.8rem;
+            margin: 5px 0;
+        }
+        .footer {
+            padding: 15px 25px;
+            background: #0f0f1a;
+            border-top: 1px solid #2a2a3e;
+            color: #666;
+            font-size: 0.7rem;
+            text-align: center;
+        }
+        .sound-on {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #e74c3c;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="control-room">
+        <div class="header">
+            <h1>🚑 غرفة التحكم العملياتي | <span>نظام تنبيه التكرار</span></h1>
+            <div class="badge">تجربة تفاعلية | نموذج قابل للتطوير</div>
+        </div>
+
+        <div class="main-content">
+            <!-- جهة المحاكاة -->
+            <div class="map-area">
+                <div class="simulation-panel">
+                    <h3>📞 محاكاة ورود بلاغ جديد</h3>
+                    <div class="call-input">
+                        <div class="input-group">
+                            <label>📱 رقم المبلغ</label>
+                            <input type="text" id="phoneNumber" placeholder="مثال: 05XXXXXXXX" value="0550000001">
+                        </div>
+                        <div class="input-group">
+                            <label>📍 الموقع</label>
+                            <select id="location">
+                                <option value="site_a">شارع السلام - مبنى 12</option>
+                                <option value="site_b">شارع النخيل - دوار الساعة</option>
+                                <option value="site_c">طريق الملك فهد - مجمع العيادات</option>
+                                <option value="site_d">حي الأندلس - شارع الأمير سلطان</option>
+                                <option value="site_a2">شارع السلام - مبنى 12 (نفس موقع أ)</option>
+                                <option value="site_b2">شارع النخيل - دوار الساعة (نفس موقع ب)</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>⚠️ نوع البلاغ</label>
+                            <select id="priority">
+                                <option value="normal">عادي</option>
+                                <option value="red">أحمر (خطير - استثناء من التنبيه)</option>
+                            </select>
+                        </div>
+                        <button class="btn-send" onclick="sendCall()">📢 إرسال البلاغ للفرق</button>
+                    </div>
+                </div>
+
+                <div class="recent-calls">
+                    <h4>📋 آخر البلاغات المسجلة (آخر 24 ساعة)</h4>
+                    <div id="historyList">
+                        <div class="call-history-item">📞 0551111222 | شارع السلام - مبنى 12 | 10:15 ص</div>
+                        <div class="call-history-item">📞 0553334444 | طريق الملك فهد | 09:30 ص</div>
+                        <div class="call-history-item">📞 0550000001 | دوار الساعة | 08:45 ص</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- جهة التنبيهات -->
+            <div class="alerts-area">
+                <div class="alerts-header">
+                    <h3>⚠️ تنبيهات التكرار</h3>
+                    <p style="font-size: 0.7rem; color:#888;">تظهر هنا البطاقات عند الاشتباه بتكرار (رقم مكرر أو موقع قريب)</p>
+                </div>
+                <div id="alertsContainer">
+                    <div class="no-alerts">✅ لا توجد تنبيهات حالياً</div>
+                </div>
+
+                <div class="stats">
+                    <p>📊 إحصائيات التجربة:</p>
+                    <p id="stats">🔁 عدد التنبيهات: 0 | ✅ تم التأكيد: 0 | ❌ تم الإلغاء: 0</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            🧪 نموذج تجريبي يوضح آلية عمل تنبيه التكرار (تكرار رقم + موقع قريب) | قابل للتطوير والتكامل مع النظام الحالي
+        </div>
+    </div>
+</div>
+
+<script>
+    // قاعدة بيانات البلاغات السابقة (محاكاة)
+    let previousCalls = [
+        { phone: "0551111222", location: "site_a", time: "10:15 ص", type: "عادي" },
+        { phone: "0553334444", location: "site_c", time: "09:30 ص", type: "عادي" },
+        { phone: "0550000001", location: "site_b", time: "08:45 ص", type: "عادي" },
+        { phone: "0555556666", location: "site_a", time: "07:00 ص", type: "عادي" },
+    ];
+
+    // سجل التنبيهات والإحصائيات
+    let alertsLog = [];
+    let stats = {
+        totalAlerts: 0,
+        confirmed: 0,
+        cancelled: 0
+    };
+
+    // مواقع قريبة (محاكاة القرب الجغرافي)
+    const nearbyLocations = {
+        "site_a": ["site_a2"],
+        "site_a2": ["site_a"],
+        "site_b": ["site_b2"],
+        "site_b2": ["site_b"],
+        "site_c": [],
+        "site_d": []
+    };
+
+    // تشغيل صوت تنبيه (اختياري - يحتاج تفاعل مستخدم أول)
+    function playAlertSound() {
+        try {
+            let audio = new Audio('data:audio/wav;base64,U3RlYWx0aCBzb3VuZA==');
+            audio.volume = 0.5;
+            audio.play().catch(e => console.log("صوت مؤقت غير متاح"));
+        } catch(e) {}
+    }
+
+    // فحص التكرار
+    function checkDuplicate(phone, location, priority) {
+        // استثناء البلاغات الحمراء
+        if (priority === "red") {
+            return { isDuplicate: false, reason: "بلاغ أحمر (استثناء)", nearby: [] };
+        }
+
+        let reasons = [];
+        let nearbyList = [];
+
+        // 1. فحص تكرار الرقم خلال آخر 24 ساعة
+        const samePhone = previousCalls.filter(call => call.phone === phone);
+        if (samePhone.length > 0) {
+            reasons.push(`📱 رقم المبلغ مكرر (تم تكراره ${samePhone.length} مرة خلال آخر 24 ساعة)`);
+            samePhone.forEach(call => {
+                nearbyList.push({ type: "رقم مكرر", detail: `${call.phone} - ${call.time} - ${call.location === location ? "نفس الموقع" : "موقع آخر"}` });
+            });
+        }
+
+        // 2. فحص وجود بلاغ قريب (نفس الموقع أو ضمن 150م - محاكاة)
+        const nearbyCalls = previousCalls.filter(call => {
+            // نفس الموقع تماماً
+            if (call.location === location) return true;
+            // موقع قريب حسب القائمة المحددة
+            if (nearbyLocations[location] && nearbyLocations[location].includes(call.location)) return true;
+            return false;
+        });
+
+        if (nearbyCalls.length > 0) {
+            reasons.push(`📍 يوجد بلاغ قريب (نفس الموقع أو ضمن 150 متر) خلال آخر ساعة`);
+            nearbyCalls.forEach(call => {
+                let distance = (call.location === location) ? "نفس الموقع" : "قريب جداً (أقل من 150م)";
+                nearbyList.push({ type: "موقع قريب", detail: `${call.phone} - ${call.time} - ${distance}` });
+            });
+        }
+
+        // إزالة التكرارات من القائمة
+        const uniqueNearby = nearbyList.filter((v, i, a) => a.findIndex(t => t.detail === v.detail) === i);
+
+        return {
+            isDuplicate: (reasons.length > 0),
+            reasons: reasons,
+            nearby: uniqueNearby
+        };
+    }
+
+    // إضافة بلاغ جديد للسجل
+    function addToHistory(phone, location, priority) {
+        const now = new Date();
+        const timeStr = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+        previousCalls.unshift({ phone, location, time: timeStr, type: priority });
+        // الاحتفاظ بآخر 20 بلاغ فقط
+        if (previousCalls.length > 20) previousCalls.pop();
+        updateHistoryUI();
+    }
+
+    // تحديث واجهة التاريخ
+    function updateHistoryUI() {
+        const container = document.getElementById('historyList');
+        container.innerHTML = previousCalls.slice(0, 8).map(call => {
+            const locationName = getLocationName(call.location);
+            return `<div class="call-history-item">📞 ${call.phone} | ${locationName} | ${call.time}</div>`;
+        }).join('');
+    }
+
+    // تحويل كود الموقع إلى اسم
+    function getLocationName(locCode) {
+        const names = {
+            "site_a": "شارع السلام - مبنى 12",
+            "site_a2": "شارع السلام - مبنى 12",
+            "site_b": "شارع النخيل - دوار الساعة",
+            "site_b2": "شارع النخيل - دوار الساعة",
+            "site_c": "طريق الملك فهد - مجمع العيادات",
+            "site_d": "حي الأندلس - شارع الأمير سلطان"
+        };
+        return names[locCode] || locCode;
+    }
+
+    // إضافة بطاقة تنبيه
+    function addAlertCard(phone, location, priority, duplicateInfo) {
+        const container = document.getElementById('alertsContainer');
+        
+        // إزالة رسالة "لا توجد تنبيهات"
+        if (container.innerHTML.includes('no-alerts') || container.innerHTML.includes('لا توجد تنبيهات')) {
+            container.innerHTML = '';
+        }
+
+        const locationName = getLocationName(location);
+        const alertId = 'alert_' + Date.now() + '_' + Math.random();
+
+        const reasonsHtml = duplicateInfo.reasons.map(r => `<div class="alert-detail">⚠️ ${r}</div>`).join('');
+        const nearbyHtml = duplicateInfo.nearby.slice(0, 3).map(n => `<div class="alert-detail">📍 ${n.detail}</div>`).join('');
+
+        const card = document.createElement('div');
+        card.className = 'alert-card';
+        card.id = alertId;
+        card.innerHTML = `
+            <div class="alert-title">
+                <span class="icon">⚠️</span>
+                <span>اشتباه: بلاغ مكرر محتمل</span>
+            </div>
+            <div class="alert-detail"><strong>📱 رقم المبلغ:</strong> ${phone}</div>
+            <div class="alert-detail"><strong>📍 الموقع:</strong> ${locationName}</div>
+            ${reasonsHtml}
+            ${nearbyHtml ? `<div style="margin-top:8px;"><strong>📋 تفاصيل البلاغات السابقة:</strong></div>${nearbyHtml}` : ''}
+            <div class="alert-buttons">
+                <button class="btn-confirm" onclick="confirmCall('${alertId}', '${phone}', '${location}')">✔️ تأكيد الإرسال</button>
+                <button class="btn-cancel" onclick="cancelCall('${alertId}', '${phone}', '${location}')">❌ إلغاء الفريق</button>
+            </div>
+        `;
+
+        container.insertBefore(card, container.firstChild);
+        
+        // تشغيل الصوت
+        playAlertSound();
+        
+        // تحديث الإحصائيات
+        stats.totalAlerts++;
+        updateStatsUI();
+    }
+
+    // تأكيد الإرسال
+    function confirmCall(alertId, phone, location) {
+        const card = document.getElementById(alertId);
+        if (card) {
+            card.style.opacity = '0.5';
+            card.style.background = '#e8f5e9';
+            setTimeout(() => card.remove(), 300);
+        }
+        stats.confirmed++;
+        updateStatsUI();
+        
+        // إظهار رسالة منبثقة صغيرة
+        showToast("✅ تم تأكيد الإرسال - الفريق يواصل طريقه");
+        
+        // تنظيف لو لم يعد هناك تنبيهات
+        if (document.getElementById('alertsContainer').children.length === 0) {
+            document.getElementById('alertsContainer').innerHTML = '<div class="no-alerts">✅ لا توجد تنبيهات حالياً</div>';
+        }
+    }
+
+    // إلغاء الفريق
+    function cancelCall(alertId, phone, location) {
+        const card = document.getElementById(alertId);
+        if (card) {
+            card.style.opacity = '0.5';
+            card.style.background = '#ffcdd2';
+            setTimeout(() => card.remove(), 300);
+        }
+        stats.cancelled++;
+        updateStatsUI();
+        
+        showToast("❌ تم إلغاء الفريق - البلاغ مكرر، تم توفير جهد المسعفين");
+        
+        if (document.getElementById('alertsContainer').children.length === 0) {
+            document.getElementById('alertsContainer').innerHTML = '<div class="no-alerts">✅ لا توجد تنبيهات حالياً</div>';
+        }
+    }
+
+    // تحديث واجهة الإحصائيات
+    function updateStatsUI() {
+        document.getElementById('stats').innerHTML = `🔁 عدد التنبيهات: ${stats.totalAlerts} | ✅ تم التأكيد: ${stats.confirmed} | ❌ تم الإلغاء: ${stats.cancelled}`;
+    }
+
+    // رسالة منبثقة صغيرة
+    function showToast(message) {
+        let toast = document.createElement('div');
+        toast.innerHTML = message;
+        toast.style.position = 'fixed';
+        toast.style.bottom = '80px';
+        toast.style.right = '20px';
+        toast.style.backgroundColor = '#2c3e50';
+        toast.style.color = '#fff';
+        toast.style.padding = '10px 20px';
+        toast.style.borderRadius = '8px';
+        toast.style.fontSize = '0.8rem';
+        toast.style.zIndex = '1000';
+        toast.style.animation = 'slideIn 0.3s ease-out';
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 2500);
+    }
+
+    // إرسال بلاغ جديد (محاكاة)
+    function sendCall() {
+        const phone = document.getElementById('phoneNumber').value.trim();
+        const location = document.getElementById('location').value;
+        const priority = document.getElementById('priority').value;
+
+        if (!phone) {
+            showToast("⚠️ الرجاء إدخال رقم المبلغ");
+            return;
+        }
+
+        // فحص التكرار
+        const duplicateCheck = checkDuplicate(phone, location, priority);
+
+        // إضافة البلاغ للسجل (بعد الفحص)
+        addToHistory(phone, location, priority);
+
+        // عرض الرسالة للمستخدم
+        if (duplicateCheck.isDuplicate && priority !== "red") {
+            showToast(`⚠️ تم إرسال البلاغ، لكن تم اكتشاف اشتباه تكرار - ظهرت بطاقة التنبيه للتحكم`);
+            addAlertCard(phone, location, priority, duplicateCheck);
+        } else if (priority === "red") {
+            showToast(`🟡 بلاغ أحمر (خطير) - تم إرسال الفريق فوراً بدون تنبيه تكرار حفاظاً على المريض`);
+        } else {
+            showToast(`✅ تم إرسال البلاغ - لا يوجد اشتباه بتكرار`);
+        }
+
+        // تنظيف حقل الرقم ليكون جاهزاً لتجربة أخرى (اختياري)
+        // document.getElementById('phoneNumber').value = '';
+    }
+
+    // تحميل أولي للتاريخ
+    updateHistoryUI();
+</script>
+</body>
+</html>
